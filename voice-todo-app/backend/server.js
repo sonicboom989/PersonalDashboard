@@ -9,16 +9,53 @@ const PORT = 3001;
 app.use(cors());
 app.use(express.json());
 
-app.get('/', (req, res)=>{
-    res.send('Server is running!');
+// Test endpoint
+app.get('/', (req, res) => {
+  res.send('Server is running!');
 });
 
-app.post('/api/submit-voice', (req, res)=>{
-    console.log('Received:', req.body);
-    res.json({message: 'Data received', status: 'pending'}
-    );
+// Get all todos
+app.get('/api/todos', (req, res) => {
+  db.all('SELECT * FROM todos ORDER BY createdAt DESC', (err, rows) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    res.json(rows);
+  });
 });
 
+// Submit a new voice/text entry
+app.post('/api/submit-voice', (req, res) => {
+  const { rawText } = req.body;
+  
+  db.run(
+    'INSERT INTO todos (rawText, status) VALUES (?, ?)',
+    [rawText, 'pending'],
+    function(err) {
+      if (err) {
+        res.status(500).json({ error: err.message });
+        return;
+      }
+      res.json({ id: this.lastID, message: 'Data received', status: 'pending' });
+    }
+  );
+});
+
+// Delete a todo
+app.delete('/api/todos/:id', (req, res) => {
+  const { id } = req.params;
+  
+  db.run('DELETE FROM todos WHERE id = ?', [id], (err) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+      return;
+    }
+    res.json({ message: 'Todo deleted' });
+  });
+});
+
+// Start the server
 app.listen(PORT, () => {
-    console.log('Server running on http://localhost:' + PORT);
+  console.log('Server running on http://localhost:' + PORT);
 });
